@@ -111,13 +111,15 @@ class InboxMailClient:
                 last_exc = exc
                 logger.warning("InboxMail timeout (attempt %s/%s) on %s %s",
                                 attempt, INBOXMAIL_MAX_RETRIES, method, path)
-                await asyncio.sleep(2 ** attempt)
+                if attempt < INBOXMAIL_MAX_RETRIES:
+                    await asyncio.sleep(2 ** attempt)
                 continue
             except httpx.HTTPError as exc:
                 last_exc = exc
                 logger.warning("InboxMail network error (attempt %s/%s) on %s %s: %s",
                                 attempt, INBOXMAIL_MAX_RETRIES, method, path, exc.__class__.__name__)
-                await asyncio.sleep(2 ** attempt)
+                if attempt < INBOXMAIL_MAX_RETRIES:
+                    await asyncio.sleep(2 ** attempt)
                 continue
 
             if resp.status_code == 429:
@@ -132,7 +134,8 @@ class InboxMailClient:
             if resp.status_code >= 500:
                 logger.warning("InboxMail %s on %s %s (attempt %s/%s)",
                                 resp.status_code, method, path, attempt, INBOXMAIL_MAX_RETRIES)
-                await asyncio.sleep(2 ** attempt)
+                if attempt < INBOXMAIL_MAX_RETRIES:
+                    await asyncio.sleep(2 ** attempt)
                 continue
 
             try:
